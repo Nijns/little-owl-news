@@ -129,10 +129,16 @@ def load_selection():
 
 
 def find_story(data, story_id):
-    for category in [
+    if not isinstance(data, dict):
+        raise ValueError("Story data must be a dictionary.")
+
+    if not isinstance(story_id, str) or not story_id.strip():
+        raise ValueError("Story ID must be a non-empty string.")
+
+    for category in (
         "major_news_candidates",
         "hopeful_news_candidates"
-    ]:
+    ):
         for story in data[category]:
             if story["story_id"] == story_id:
                 return story
