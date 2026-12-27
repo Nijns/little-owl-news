@@ -147,17 +147,56 @@ def find_story(data, story_id):
 
 
 def prepare_story(story):
+    if not isinstance(story, dict):
+        raise ValueError("Story must be a dictionary.")
+
+    story_id = story.get("story_id")
+
+    if not isinstance(story_id, str) or not story_id.strip():
+        raise ValueError("Story must have a non-empty story ID.")
+
+    story_articles = story.get("articles")
+
+    if not isinstance(story_articles, list) or not story_articles:
+        raise ValueError(
+            f"Story {story_id} must contain at least one article."
+        )
+
     articles = []
 
-    for article in story["articles"]:
+    for index, article in enumerate(story_articles):
+        if not isinstance(article, dict):
+            raise ValueError(
+                f"Article {index} in {story_id} must be a dictionary."
+            )
+
+        source = article.get("source")
+        title = article.get("title")
+        description = article.get("description", "")
+
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError(
+                f"Article {index} in {story_id} has an invalid source."
+            )
+
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError(
+                f"Article {index} in {story_id} has an invalid title."
+            )
+
+        if not isinstance(description, str):
+            raise ValueError(
+                f"Article {index} in {story_id} has an invalid description."
+            )
+
         articles.append({
-            "source": article["source"],
-            "headline": article["title"],
-            "rss_summary": article.get("description", "")
+            "source": source,
+            "headline": title,
+            "rss_summary": description
         })
 
     return {
-        "story_id": story["story_id"],
+        "story_id": story_id,
         "articles": articles
     }
 
