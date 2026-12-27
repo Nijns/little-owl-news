@@ -206,6 +206,9 @@ def check_gazette_fit(text):
     Reproduce the ESP32 Gazette wrapping logic.
     Returns the lines the display would produce.
     """
+    if not isinstance(text, str):
+        raise ValueError("Gazette text must be a string.")
+
     words = text.split()
     lines = []
     current_line = ""
