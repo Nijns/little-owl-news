@@ -1,0 +1,24 @@
+{
+  "sentence_1": {
+    "story_id": "STORY_007",
+    "text": "Serbia holds presidential vote after deadly blasts."
+  },
+  "sentence_2": {
+    "story_id": "STORY_042",
+    "text": "UNESCO lists Jerusalem sesame bread as heritage."
+  },
+  "usage": {
+    "prompt_tokens": 854,
+    "completion_tokens": 1236,
+    "total_tokens": 2090,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 802,
+      "safety_tokens": 401
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 854
+  }
+}
