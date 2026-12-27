@@ -1,24 +1,24 @@
 {
   "sentence_1": {
     "story_id": "STORY_001",
-    "text": "Israel kills Hezbollah military chief near Beirut."
+    "text": "Student movement declares Saicic winner."
   },
   "sentence_2": {
-    "story_id": "STORY_040",
-    "text": "EU will phase out pig farrowing crates."
+    "story_id": "STORY_008",
+    "text": "Paris BHV closes after 170 years."
   },
   "usage": {
-    "prompt_tokens": 1126,
-    "completion_tokens": 377,
-    "total_tokens": 1503,
+    "prompt_tokens": 1494,
+    "completion_tokens": 716,
+    "total_tokens": 2210,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 343,
-      "safety_tokens": 0
+      "reasoning_tokens": 539,
+      "safety_tokens": 146
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 870
+    "prompt_cache_miss_tokens": 1238
   }
 }
