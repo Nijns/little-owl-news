@@ -1,0 +1,32 @@
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Temporary and intermediate pipeline data
+articles.json
+ai_story_groups.json
+editorial_candidates.json
+editorial_assessment.json
+gazette_selection.json
+gazette_ranking.json
+
+# Old experiments and review files
+compare_articles.py
+group_stories.py
+inspect_dw_dates.py
+inspect_headlines.py
+measure_feed_frequency.py
+review_editorial.py
+test_deepseek.py
+test_feeds.py
+match_candidates.json
+story_groups.json
+editorial_review.txt
+headline_review.txt
+.DS_Store

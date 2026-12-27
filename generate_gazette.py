@@ -1,0 +1,244 @@
+
+import json
+import os
+import requests
+from pathlib import Path
+
+SELECTION_FILE = Path("gazette_selection.json")
+RANKING_FILE = Path("gazette_ranking.json")
+OUTPUT_FILE = Path("gazette_news.json")
+
+API_URL = "https://api.deepseek.com/chat/completions"
+MODEL = "deepseek-flash"
+
+
+def load_selection():
+    with SELECTION_FILE.open(encoding="utf-8") as f:
+        selection = json.load(f)
+
+    with RANKING_FILE.open(encoding="utf-8") as f:
+        ranking = json.load(f)
+
+    selected = ranking.get("ranking", {}).get("selected", {})
+
+    if not selected.get("sentence_1"):
+        raise ValueError("No major news story was selected.")
+
+    if not selected.get("sentence_2"):
+        raise ValueError("No hopeful/cultural story was selected.")
+
+    if selected["sentence_1"] == selected["sentence_2"]:
+        raise ValueError("The same story was selected twice.")
+
+    return selection, selected
+
+
+def find_story(data, story_id):
+    for category in [
+        "major_news_candidates",
+        "hopeful_news_candidates"
+    ]:
+        for story in data[category]:
+            if story["story_id"] == story_id:
+                return story
+
+    raise ValueError(f"Story not found: {story_id}")
+
+
+def prepare_story(story):
+    articles = []
+
+    for article in story["articles"]:
+        articles.append({
+            "source": article["source"],
+            "headline": article["title"],
+            "rss_summary": article.get("description", "")
+        })
+
+    return {
+        "story_id": story["story_id"],
+        "articles": articles
+    }
+
+
+def check_gazette_fit(text):
+    """
+    Reproduce the ESP32 Gazette wrapping logic.
+    Returns the lines the display would produce.
+    """
+    words = text.split()
+    lines = []
+    current_line = ""
+
+    for word in words:
+        candidate = f"{current_line} {word}".strip()
+        candidate_width = len(candidate) * 9 - 2
+
+        if current_line and candidate_width > 184:
+            lines.append(current_line)
+            current_line = word
+        else:
+            current_line = candidate
+
+    if current_line:
+        lines.append(current_line)
+
+    fits = (
+        len(lines) <= 3
+        and all(len(line) * 9 - 2 <= 184 for line in lines)
+    )
+
+    return fits, lines
+
+
+def generate_summaries(stories):
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
+
+    if not api_key:
+        raise RuntimeError("DEEPSEEK_API_KEY is not set.")
+
+    
+    prompt = """
+    You are writing two very short news sentences for the Little Owl Gazette.
+
+    Write exactly one sentence for each supplied story.
+
+    DISPLAY LIMITS:
+    - Each sentence must fit within THREE lines on a 200x200 ePaper display.
+    - Each line has approximately 20 characters available, but available space depends on word lengths.
+    - Use no more than 7 words per sentence.
+    - Prefer short words and natural phrasing.
+    - Avoid long words when a shorter equivalent is available.
+    - Do not use more words than necessary.
+    - The sentence must be complete and understandable within these limits.
+    - Never leave the reader expecting a missing final word.
+
+    EDITORIAL STYLE:
+    - Concise, clear and factual.
+    - Preserve the central event and its essential meaning.
+    - Prefer straightforward language.
+    - Do not use introductory phrases or commentary.
+    - Do not use sensationalist language.
+    - Write natural, grammatically complete English.
+    - Preserve important names and identifying details.
+    - Prefer concise but meaningful sentences over compressed headlines.
+
+    FACTUAL RULES:
+    - Use ONLY the supplied headlines and RSS summaries.
+    - Do not introduce facts from your own knowledge.
+    - Do not speculate about causes, consequences or future developments.
+    - Do not invent explanations that the sources do not provide.
+    - Where reports differ, use wording supported by the supplied material.
+    - Do not combine separate developments into one sentence.
+
+    Return valid JSON in exactly this structure:
+
+    {
+      "sentence_1": "...",
+      "sentence_2": "..."
+    }
+
+    Do not include Markdown or any explanation.
+    """
+
+
+    payload = {
+        "model": MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": prompt
+            },
+            {
+                "role": "user",
+                "content": json.dumps(stories, ensure_ascii=False)
+            }
+        ],
+        "temperature": 0.2
+    }
+
+    response = requests.post(
+        API_URL,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        json=payload,
+        timeout=90
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+    content = result["choices"][0]["message"]["content"]
+
+    # Handle possible JSON code fences.
+    content = content.strip()
+    if content.startswith("```"):
+        content = content.split("\n", 1)[1]
+        content = content.rsplit("```", 1)[0].strip()
+
+    
+    summaries = json.loads(content)
+
+    # Check whether both sentences fit the ePaper display.
+    for key in ("sentence_1", "sentence_2"):
+        fits, lines = check_gazette_fit(summaries[key])
+
+        print(f"\nChecking {key}:")
+
+        for line in lines:
+            print("  " + line)
+
+        if not fits:
+            raise ValueError(
+                f"{key} does not fit the Gazette display. "
+                f"It uses {len(lines)} lines instead of 3 or fewer."
+            )
+
+        print("  FITS!")
+
+    return summaries, result.get("usage", {})
+
+
+
+def main():
+    data, selected_stories = load_selection()
+
+    selected = {}
+
+    for sentence, story_id in selected_stories.items():
+        story = find_story(data, story_id)
+        selected[sentence] = prepare_story(story)
+
+    summaries, usage = generate_summaries(selected)
+
+    output = {
+        "sentence_1": {
+            "story_id": selected_stories["sentence_1"],
+            "text": summaries["sentence_1"]
+        },
+        "sentence_2": {
+            "story_id": selected_stories["sentence_2"],
+            "text": summaries["sentence_2"]
+        },
+        "usage": usage
+    }
+
+    OUTPUT_FILE.write_text(
+        json.dumps(output, indent=2, ensure_ascii=False),
+        encoding="utf-8"
+    )
+
+    print("\nLITTLE OWL — GAZETTE NEWS")
+    print("=" * 50)
+    print("\nSENTENCE 1:")
+    print(output["sentence_1"]["text"])
+    print("\nSENTENCE 2:")
+    print(output["sentence_2"]["text"])
+    print("\nSaved to", OUTPUT_FILE)
+
+
+if __name__ == "__main__":
+    main()
+
