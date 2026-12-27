@@ -90,6 +90,44 @@ def check_gazette_fit(text):
 
     return fits, lines
 
+def extract_response_content(result):
+    """
+    Safely extract the text content from a DeepSeek API response.
+    """
+
+    if not isinstance(result, dict):
+        raise ValueError(
+            "DeepSeek response must be a JSON object."
+        )
+
+    choices = result.get("choices")
+
+    if not isinstance(choices, list) or not choices:
+        raise ValueError(
+            "DeepSeek response contains no choices."
+        )
+
+    if not isinstance(choices[0], dict):
+        raise ValueError(
+            "DeepSeek response contains an invalid choice."
+        )
+
+    message = choices[0].get("message")
+
+    if not isinstance(message, dict):
+        raise ValueError(
+            "DeepSeek response contains no valid message."
+        )
+
+    content = message.get("content")
+
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(
+            "DeepSeek returned empty or invalid message content."
+        )
+
+    return content
+
 
 def validate_summaries(summaries):
     """
@@ -254,8 +292,14 @@ def generate_summaries(stories):
 
     response.raise_for_status()
 
-    result = response.json()
-    content = result["choices"][0]["message"]["content"]
+    try:
+        result = response.json()
+    except ValueError as e:
+        raise ValueError(
+            "DeepSeek returned a response that was not valid JSON."
+        ) from e
+
+    content = extract_response_content(result)
 
     # Handle possible JSON code fences.
     content = content.strip()
@@ -263,13 +307,21 @@ def generate_summaries(stories):
         content = content.split("\n", 1)[1]
         content = content.rsplit("```", 1)[0].strip()
 
-    
-    summaries = json.loads(content)
+    try:
+        summaries = json.loads(content)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            "DeepSeek returned text that was not valid Gazette JSON."
+        ) from e
 
     validate_summaries(summaries)
-    return summaries, result.get("usage", {})
+    usage = result.get("usage", {})
 
-
+    if not isinstance(usage, dict):
+        raise ValueError(
+            "DeepSeek usage information must be a JSON object."
+        )
+    return summaries, usage
 
 def main():
     data, selected_stories = load_selection()
@@ -321,7 +373,5 @@ def main():
     print(output["sentence_2"]["text"])
     print("\nSaved to", OUTPUT_FILE)
 
-
 if __name__ == "__main__":
     main()
-
