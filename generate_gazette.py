@@ -371,10 +371,12 @@ def generate_summaries(stories):
 
     DISPLAY LIMITS:
     - Each sentence must fit within THREE lines on a 200x200 ePaper display.
+    - The three-line limit is absolute; word count alone does not guarantee a fit.
     - Each line has approximately 20 characters available, but available space depends on word lengths.
-    - Use no more than 7 words per sentence.
+    - Aim for 4-5 words per sentence; never exceed 7.
     - Prefer short words and natural phrasing.
     - Avoid long words when a shorter equivalent is available.
+    - Avoid words longer than 10 characters unless essential.
     - Do not use more words than necessary.
     - The sentence must be complete and understandable within these limits.
     - Never leave the reader expecting a missing final word.
