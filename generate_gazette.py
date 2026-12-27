@@ -91,6 +91,91 @@ def check_gazette_fit(text):
     return fits, lines
 
 
+def validate_summaries(summaries):
+    """
+    Validate the AI-generated sentences before they can be saved.
+    """
+    if not isinstance(summaries, dict):
+        raise ValueError("AI response must be a JSON object.")
+
+    for key in ("sentence_1", "sentence_2"):
+
+        if key not in summaries:
+            raise ValueError(f"Missing {key} in AI response.")
+
+        text = summaries[key]
+
+        if not isinstance(text, str):
+            raise ValueError(f"{key} must be a text string.")
+
+        text = text.strip()
+        summaries[key] = text
+
+        if not text:
+            raise ValueError(f"{key} is empty.")
+
+        word_count = len(text.split())
+
+        if word_count > 7:
+            raise ValueError(
+                f"{key} has {word_count} words. Maximum is 7."
+            )
+
+        fits, lines = check_gazette_fit(text)
+
+        print(f"\nChecking {key} ({word_count} words):")
+
+        for line in lines:
+            print("  " + line)
+
+        if not fits:
+            raise ValueError(
+                f"{key} does not fit the Gazette display."
+            )
+
+        print("  VALID — fits the display.")
+
+
+def validate_output(output):
+    """
+    Validate the complete Gazette JSON structure.
+    """
+
+    if not isinstance(output, dict):
+        raise ValueError("Gazette output must be a JSON object.")
+
+    for key in ("sentence_1", "sentence_2"):
+        if key not in output:
+            raise ValueError(f"Missing {key} in Gazette output.")
+
+        entry = output[key]
+
+        if not isinstance(entry, dict):
+            raise ValueError(f"{key} must be an object.")
+
+        story_id = entry.get("story_id")
+
+        if not isinstance(story_id, str) or not story_id.strip():
+            raise ValueError(f"{key} has an invalid story ID.")
+
+        if "text" not in entry:
+            raise ValueError(f"{key} has no text field.")
+
+    if output["sentence_1"]["story_id"] == output["sentence_2"]["story_id"]:
+        raise ValueError("Both sentences refer to the same story.")
+
+    # Validate the actual sentence text again.
+    validate_summaries({
+        "sentence_1": output["sentence_1"]["text"],
+        "sentence_2": output["sentence_2"]["text"]
+    })
+
+    if not isinstance(output.get("usage"), dict):
+        raise ValueError("Usage information must be a JSON object.")
+
+    print("\nComplete Gazette output is valid.")
+
+
 def generate_summaries(stories):
     api_key = os.environ.get("DEEPSEEK_API_KEY")
 
@@ -181,23 +266,7 @@ def generate_summaries(stories):
     
     summaries = json.loads(content)
 
-    # Check whether both sentences fit the ePaper display.
-    for key in ("sentence_1", "sentence_2"):
-        fits, lines = check_gazette_fit(summaries[key])
-
-        print(f"\nChecking {key}:")
-
-        for line in lines:
-            print("  " + line)
-
-        if not fits:
-            raise ValueError(
-                f"{key} does not fit the Gazette display. "
-                f"It uses {len(lines)} lines instead of 3 or fewer."
-            )
-
-        print("  FITS!")
-
+    validate_summaries(summaries)
     return summaries, result.get("usage", {})
 
 
@@ -225,10 +294,24 @@ def main():
         "usage": usage
     }
 
-    OUTPUT_FILE.write_text(
+    validate_output(output)
+
+    temporary_file = OUTPUT_FILE.with_suffix(".tmp")
+
+    temporary_file.write_text(
         json.dumps(output, indent=2, ensure_ascii=False),
         encoding="utf-8"
     )
+
+    # Read back the temporary file.
+    with temporary_file.open(encoding="utf-8") as f:
+        saved_output = json.load(f)
+
+    # Validate the actual saved contents.
+    validate_output(saved_output)
+
+    # Replace the previous output only after all checks pass.
+    temporary_file.replace(OUTPUT_FILE)
 
     print("\nLITTLE OWL — GAZETTE NEWS")
     print("=" * 50)
