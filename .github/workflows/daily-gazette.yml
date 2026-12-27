@@ -1,0 +1,65 @@
+name: Daily Little Owl Gazette
+
+on:
+  schedule:
+    - cron: '35 8 * * *'
+      timezone: 'Europe/Amsterdam'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-gazette:
+    runs-on: ubuntu-latest
+
+    env:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Collect news
+        run: python news_collector.py
+
+      - name: Group related stories
+        run: python ai_group_stories.py
+
+      - name: Prepare editorial candidates
+        run: python prepare_editorial_candidates.py
+
+      - name: Assess stories
+        run: python evaluate_stories.py
+
+      - name: Select Gazette stories
+        run: python select_gazette_stories.py
+
+
+      - name: Rank Gazette candidates
+        run: python rank_gazette_candidates.py
+
+      - name: Generate Gazette
+        run: python generate_gazette.py
+
+      - name: Publish Gazette
+        run: |
+          git add gazette_news.json
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Publish daily Gazette"
+            git push
+          fi
