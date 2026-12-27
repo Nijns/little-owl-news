@@ -13,22 +13,117 @@ MODEL = "deepseek-flash"
 
 
 def load_selection():
-    with SELECTION_FILE.open(encoding="utf-8") as f:
-        selection = json.load(f)
+    """
+    Load and validate the selected Gazette stories.
+    """
 
-    with RANKING_FILE.open(encoding="utf-8") as f:
-        ranking = json.load(f)
+    # Load the selection file.
+    try:
+        with SELECTION_FILE.open(encoding="utf-8") as f:
+            selection = json.load(f)
+    except FileNotFoundError as e:
+        raise ValueError(
+            f"Selection file not found: {SELECTION_FILE}"
+        ) from e
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            "Selection file contains invalid JSON."
+        ) from e
 
-    selected = ranking.get("ranking", {}).get("selected", {})
+    if not isinstance(selection, dict):
+        raise ValueError(
+            "Selection file must contain a JSON object."
+        )
 
-    if not selected.get("sentence_1"):
-        raise ValueError("No major news story was selected.")
+    # Check that both candidate lists exist.
+    candidate_ids = {}
 
-    if not selected.get("sentence_2"):
-        raise ValueError("No hopeful/cultural story was selected.")
+    for category in (
+        "major_news_candidates",
+        "hopeful_news_candidates"
+    ):
+        candidates = selection.get(category)
+
+        if not isinstance(candidates, list):
+            raise ValueError(
+                f"{category} must be a list."
+            )
+
+        ids = set()
+
+        for story in candidates:
+            if not isinstance(story, dict):
+                raise ValueError(
+                    f"An entry in {category} is not a JSON object."
+                )
+
+            story_id = story.get("story_id")
+
+            if not isinstance(story_id, str) or not story_id.strip():
+                raise ValueError(
+                    f"A candidate in {category} has an invalid story_id."
+                )
+
+            ids.add(story_id)
+
+        candidate_ids[category] = ids
+
+    # Load the ranking file.
+    try:
+        with RANKING_FILE.open(encoding="utf-8") as f:
+            ranking = json.load(f)
+    except FileNotFoundError as e:
+        raise ValueError(
+            f"Ranking file not found: {RANKING_FILE}"
+        ) from e
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            "Ranking file contains invalid JSON."
+        ) from e
+
+    if not isinstance(ranking, dict):
+        raise ValueError(
+            "Ranking file must contain a JSON object."
+        )
+
+    ranking_data = ranking.get("ranking")
+
+    if not isinstance(ranking_data, dict):
+        raise ValueError(
+            "Ranking file has no valid ranking object."
+        )
+
+    selected = ranking_data.get("selected")
+
+    if not isinstance(selected, dict):
+        raise ValueError(
+            "Ranking file has no valid selected object."
+        )
+
+    # Check the two selected story IDs.
+    for key in ("sentence_1", "sentence_2"):
+        story_id = selected.get(key)
+
+        if not isinstance(story_id, str) or not story_id.strip():
+            raise ValueError(
+                f"No valid story ID was selected for {key}."
+            )
 
     if selected["sentence_1"] == selected["sentence_2"]:
-        raise ValueError("The same story was selected twice.")
+        raise ValueError(
+            "The same story was selected twice."
+        )
+
+    # Check that each story belongs to the correct category.
+    if selected["sentence_1"] not in candidate_ids["major_news_candidates"]:
+        raise ValueError(
+            "Selected major news story was not found in the candidate list."
+        )
+
+    if selected["sentence_2"] not in candidate_ids["hopeful_news_candidates"]:
+        raise ValueError(
+            "Selected hopeful/cultural story was not found in the candidate list."
+        )
 
     return selection, selected
 
