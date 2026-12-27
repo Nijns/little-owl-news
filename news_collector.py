@@ -1,5 +1,6 @@
 import feedparser
 import json
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,6 +13,9 @@ from zoneinfo import ZoneInfo
 TIMEZONE = ZoneInfo("Europe/Amsterdam")
 
 MAX_ENTRIES_PER_FEED = 30
+
+FEED_ATTEMPTS = 2
+RETRY_DELAY_SECONDS = 5
 
 OUTPUT_FILE = Path("articles.json")
 
@@ -30,6 +34,46 @@ FEEDS = {
     "Deutsche Welle": "https://rss.dw.com/rdf/rss-en-world",
     "The Guardian World": "https://www.theguardian.com/world/rss",
 }
+
+
+# --------------------------------------------------
+# READ RSS FEED WITH RETRIES
+# --------------------------------------------------
+
+
+def read_feed(source, url):
+
+    for attempt in range(1, FEED_ATTEMPTS + 1):
+
+        try:
+            feed = feedparser.parse(url)
+
+            if getattr(feed, "status", 200) >= 400:
+                raise ValueError(
+                    f"HTTP error {feed.status}"
+                )
+
+            if feed.bozo and not feed.entries:
+                raise ValueError("Feed could not be parsed.")
+
+            return feed
+
+        except Exception as error:
+
+            print(
+                f"Attempt {attempt}/{FEED_ATTEMPTS} "
+                f"failed for {source}: {error}"
+            )
+
+            if attempt < FEED_ATTEMPTS:
+                print(f"Retrying in {RETRY_DELAY_SECONDS} seconds...")
+                time.sleep(RETRY_DELAY_SECONDS)
+
+    raise RuntimeError(
+        f"Could not read feed from {source} after "
+        f"{FEED_ATTEMPTS} attempts."
+    )
+
 
 
 # --------------------------------------------------
@@ -67,7 +111,6 @@ def collect_headlines():
     articles = []
 
     successful_feeds = 0
-    failed_feeds = 0
     excluded_old = 0
     excluded_undated = 0
 
@@ -81,54 +124,44 @@ def collect_headlines():
 
     print("=" * 60)
 
+
     for source, url in FEEDS.items():
 
         print(f"\nReading {source}...")
 
-        try:
+        feed = read_feed(source, url)
 
-            feed = feedparser.parse(url)
+        successful_feeds += 1
 
-            if feed.bozo and not feed.entries:
-                print("Could not read this feed.")
-                failed_feeds += 1
+        feed_count = 0
+
+        for article in feed.entries[:MAX_ENTRIES_PER_FEED]:
+
+            publication_date = get_publication_date(article)
+
+            if publication_date is None:
+                excluded_undated += 1
                 continue
 
-            successful_feeds += 1
+            local_date = publication_date.astimezone(TIMEZONE)
 
-            feed_count = 0
+            if not (window_start <= local_date <= now):
+                excluded_old += 1
+                continue
 
-            for article in feed.entries[:MAX_ENTRIES_PER_FEED]:
+            item = {
+                "source": source,
+                "title": article.get("title", "Untitled"),
+                "link": article.get("link", ""),
+                "published": publication_date.isoformat(),
+                "description": article.get("summary", ""),
+            }
 
-                publication_date = get_publication_date(article)
+            articles.append(item)
+            feed_count += 1
 
-                if publication_date is None:
-                    excluded_undated += 1
-                    continue
+        print(f"Collected {feed_count} recent articles.")
 
-                local_date = publication_date.astimezone(TIMEZONE)
-
-                if not (window_start <= local_date <= now):
-                    excluded_old += 1
-                    continue
-
-                item = {
-                    "source": source,
-                    "title": article.get("title", "Untitled"),
-                    "link": article.get("link", ""),
-                    "published": publication_date.isoformat(),
-                    "description": article.get("summary", ""),
-                }
-
-                articles.append(item)
-                feed_count += 1
-
-            print(f"Collected {feed_count} recent articles.")
-
-        except Exception as error:
-
-            print("Error:", error)
-            failed_feeds += 1
 
     print("\n" + "=" * 60)
 
@@ -136,10 +169,14 @@ def collect_headlines():
     print("=" * 60)
 
     print(f"Successful feeds: {successful_feeds}")
-    print(f"Failed feeds: {failed_feeds}")
     print(f"Articles collected: {len(articles)}")
     print(f"Excluded (outside 24 hours): {excluded_old}")
     print(f"Excluded (no publication date): {excluded_undated}")
+
+    if successful_feeds != len(FEEDS):
+        print("\nNot all news feeds were read successfully.")
+        print("Existing articles.json has been left unchanged.")
+        raise RuntimeError("News collection incomplete.")
 
     # Never replace the previous collection with an empty file.
     if not articles:
