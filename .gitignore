@@ -30,3 +30,7 @@ story_groups.json
 editorial_review.txt
 headline_review.txt
 .DS_Store
+
+# Local safety copies
+gazette_news_local_backup.json
+gazette_news_new.json
