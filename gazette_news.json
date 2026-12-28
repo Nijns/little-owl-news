@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_001",
-    "text": "Student movement declares Saicic winner."
+    "story_id": "STORY_004",
+    "text": "Israel kills Hezbollah military chief."
   },
   "sentence_2": {
-    "story_id": "STORY_008",
-    "text": "Paris BHV closes after 170 years."
+    "story_id": "STORY_006",
+    "text": "Serbia student movement declares Saicic winner."
   },
   "usage": {
-    "prompt_tokens": 1494,
-    "completion_tokens": 716,
-    "total_tokens": 2210,
+    "prompt_tokens": 1180,
+    "completion_tokens": 3529,
+    "total_tokens": 4709,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 539,
-      "safety_tokens": 146
+      "reasoning_tokens": 3451,
+      "safety_tokens": 46
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 1238
+    "prompt_cache_miss_tokens": 924
   }
 }
