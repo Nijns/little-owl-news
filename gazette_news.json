@@ -1,24 +1,24 @@
 {
   "sentence_1": {
     "story_id": "STORY_004",
-    "text": "Israel kills Hezbollah military chief."
+    "text": "US strikes Cuba; Cuba vows defiance."
   },
   "sentence_2": {
-    "story_id": "STORY_006",
-    "text": "Serbia student movement declares Saicic winner."
+    "story_id": "STORY_040",
+    "text": "Ukraine will add more wind and solar."
   },
   "usage": {
-    "prompt_tokens": 1180,
-    "completion_tokens": 3529,
-    "total_tokens": 4709,
+    "prompt_tokens": 2825,
+    "completion_tokens": 1789,
+    "total_tokens": 4614,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 3451,
-      "safety_tokens": 46
+      "reasoning_tokens": 1758,
+      "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 924
+    "prompt_cache_miss_tokens": 2569
   }
 }
