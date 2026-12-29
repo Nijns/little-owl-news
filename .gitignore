@@ -34,3 +34,17 @@ headline_review.txt
 # Local safety copies
 gazette_news_local_backup.json
 gazette_news_new.json
+
+# Culture & Discovery local data
+discovery_articles.json
+discovery_articles_review.json
+
+# RSS diagnostic scripts
+inspect_discovery_feeds.py
+test_culture_24h.py
+test_culture_feeds.py
+test_discovery_24h.py
+test_dw_24h.py
+test_rss_12h.py
+test_science_24h.py
+test_tagesschau.py
