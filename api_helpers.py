@@ -43,7 +43,11 @@ def call_api_with_retries(api_url, payload, headers, timeout=120):
             response.raise_for_status()
             return response
 
-        except (requests.ConnectionError, requests.Timeout) as error:
+        except (
+            requests.ConnectionError,
+            requests.Timeout,
+            requests.exceptions.ChunkedEncodingError
+        ) as error:
             if attempt < MAX_RETRIES:
                 delay = RETRY_DELAYS[attempt]
                 print(
