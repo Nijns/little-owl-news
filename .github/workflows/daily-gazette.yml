@@ -2,7 +2,7 @@ name: Daily Little Owl Gazette
 
 on:
   schedule:
-    - cron: "30 17 * * *"
+    - cron: "42 17 * * *"
       timezone: 'Europe/Amsterdam'
   workflow_dispatch:
 
