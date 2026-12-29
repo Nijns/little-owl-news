@@ -1,9 +1,9 @@
 import os
 import json
 import re
-import requests
 from html.parser import HTMLParser
 from datetime import datetime
+from api_helpers import call_api_with_retries
 
 
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
@@ -103,6 +103,29 @@ def classify_stories(articles):
     10. Articles from the same publisher must not be counted as
     independent sources.
 
+        MULTILINGUAL REPORTING:
+
+    1. Articles may be written in different languages, including
+    English, German and French.
+
+    2. Understand and compare the meaning of articles across
+    languages. Do not rely only on matching words or phrases.
+
+    3. A difference in language is never, by itself, a reason
+    to classify two articles as RELATED or DIFFERENT.
+
+    4. Compare the underlying event, people, places, decisions
+    and developments, regardless of the language used.
+
+    5. Translate and interpret foreign-language headlines and
+    descriptions as needed for classification.
+
+    6. Write all event descriptions, relationships and reasons
+    in clear English.
+
+    7. Preserve the original article titles and descriptions.
+    Do not translate or rewrite the supplied article data.
+
     For every article, assign one editorial role:
 
     EVENT_REPORT
@@ -175,20 +198,37 @@ def classify_stories(articles):
         "stream": False
     }
 
-    response = requests.post(
-        API_URL,
-        headers=headers,
-        json=payload,
-        timeout=120
-    )
+    response = call_api_with_retries(API_URL, payload, headers)
 
-    response.raise_for_status()
+    if not response.ok:
+        print("\nDEEPSEEK SERVER ERROR")
+        print("HTTP status:", response.status_code)
+        print("Response:", response.text[:3000])
+        raise RuntimeError("DeepSeek API request failed.")
 
     result = response.json()
-    answer = result["choices"][0]["message"]["content"]
+
+    print("\nDEEPSEEK RESPONSE DIAGNOSTICS")
+    print("Response keys:", list(result.keys()))
+    print("Usage:", result.get("usage", {}))
+
+    if not result.get("choices"):
+        raise RuntimeError("DeepSeek returned no choices.")
+
+    choice = result["choices"][0]
+    message = choice.get("message")
+
+    print("Finish reason:", choice.get("finish_reason"))
+
+    if not isinstance(message, dict):
+        raise RuntimeError("DeepSeek returned no valid message object.")
+
+    answer = message.get("content")
+
+    if not isinstance(answer, str) or not answer.strip():
+        raise RuntimeError("DeepSeek returned empty or invalid content.")
 
     return json.loads(answer), result.get("usage", {})
-
 
 def main():
     if not API_KEY:

@@ -1,24 +1,24 @@
 {
   "sentence_1": {
     "story_id": "STORY_003",
-    "text": "US strikes Cuban shipyard; Cuba vows defiance."
+    "text": "Cuba's president vows no surrender."
   },
   "sentence_2": {
-    "story_id": "STORY_056",
-    "text": "Ukraine will add most renewables since invasion."
+    "story_id": "DISC_008",
+    "text": "Ukraine's Carol of the Bells inspires pride."
   },
   "usage": {
-    "prompt_tokens": 958,
-    "completion_tokens": 1253,
-    "total_tokens": 2211,
+    "prompt_tokens": 879,
+    "completion_tokens": 2162,
+    "total_tokens": 3041,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 1220,
+      "reasoning_tokens": 2129,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 702
+    "prompt_cache_miss_tokens": 623
   }
 }

@@ -33,6 +33,9 @@ jobs:
       - name: Collect news
         run: python news_collector.py
 
+      - name: Collect Culture and Discovery articles
+        run: python discovery_collector.py
+
       - name: Group related stories
         run: python ai_group_stories.py
 
@@ -42,9 +45,11 @@ jobs:
       - name: Assess stories
         run: python evaluate_stories.py
 
+      - name: Assess Culture and Discovery articles
+        run: python evaluate_discovery.py
+
       - name: Select Gazette stories
         run: python select_gazette_stories.py
-
 
       - name: Rank Gazette candidates
         run: python rank_gazette_candidates.py
