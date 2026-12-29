@@ -1,8 +1,8 @@
 
 import json
 import os
-import requests
 from pathlib import Path
+from api_helpers import call_api_with_retries
 
 SELECTION_FILE = Path("gazette_selection.json")
 RANKING_FILE = Path("gazette_ranking.json")
@@ -40,7 +40,7 @@ def load_selection():
 
     for category in (
         "major_news_candidates",
-        "hopeful_news_candidates"
+        "discovery_news_candidates"
     ):
         candidates = selection.get(category)
 
@@ -120,9 +120,9 @@ def load_selection():
             "Selected major news story was not found in the candidate list."
         )
 
-    if selected["sentence_2"] not in candidate_ids["hopeful_news_candidates"]:
+    if selected["sentence_2"] not in candidate_ids["discovery_news_candidates"]:
         raise ValueError(
-            "Selected hopeful/cultural story was not found in the candidate list."
+            "Selected Culture & Discovery story was not found in the candidate list."
         )
 
     return selection, selected
@@ -136,8 +136,8 @@ def find_story(data, story_id):
         raise ValueError("Story ID must be a non-empty string.")
 
     for category in (
-        "major_news_candidates",
-        "hopeful_news_candidates"
+    "major_news_candidates",
+    "discovery_news_candidates"
     ):
         for story in data[category]:
             if story["story_id"] == story_id:
@@ -425,17 +425,15 @@ def generate_summaries(stories):
         "temperature": 0.2
     }
 
-    response = requests.post(
+    response = call_api_with_retries(
         API_URL,
-        headers={
+        payload,
+        {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json"
         },
-        json=payload,
         timeout=90
     )
-
-    response.raise_for_status()
 
     try:
         result = response.json()

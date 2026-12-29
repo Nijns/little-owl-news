@@ -31,7 +31,7 @@ FEEDS = {
 
     # Additional international coverage
     "BBC World": "https://feeds.bbci.co.uk/news/world/rss.xml",
-    "Deutsche Welle": "https://rss.dw.com/rdf/rss-en-world",
+    "Tagesschau Ausland": "https://www.tagesschau.de/ausland/index~rss2.xml",
     "The Guardian World": "https://www.theguardian.com/world/rss",
 }
 
@@ -106,7 +106,7 @@ def collect_headlines():
 
     now = datetime.now(TIMEZONE)
 
-    window_start = now - timedelta(hours=24)
+    window_start = now - timedelta(hours=12)
 
     articles = []
 
@@ -170,7 +170,7 @@ def collect_headlines():
 
     print(f"Successful feeds: {successful_feeds}")
     print(f"Articles collected: {len(articles)}")
-    print(f"Excluded (outside 24 hours): {excluded_old}")
+    print(f"Excluded (outside 12 hours): {excluded_old}")
     print(f"Excluded (no publication date): {excluded_undated}")
 
     if successful_feeds != len(FEEDS):

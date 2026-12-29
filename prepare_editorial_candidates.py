@@ -188,15 +188,23 @@ def build_stories(articles, classification):
 
             other_ids = pair_ids - story_article_ids
 
-            other_articles = [
-                {
-                    "id": articles[other_id]["id"],
-                    "source": articles[other_id]["source"],
-                    "title": articles[other_id]["title"]
-                }
-                for other_id in other_ids
-                if other_id in articles
-            ]
+            other_articles = []
+
+            for other_id in other_ids:
+                if other_id not in articles:
+                    continue
+
+                other_article = articles[other_id]
+                role = article_roles.get(other_id, {})
+
+                other_articles.append({
+                    "id": other_article["id"],
+                    "source": other_article["source"],
+                    "title": other_article["title"],
+                    "description": other_article.get("description", ""),
+                    "editorial_role": role.get("role", "UNCLEAR"),
+                    "role_reason": role.get("reason", "")
+                })
 
             story["related_developments"].append({
                 "relationship": pair.get("relationship", ""),

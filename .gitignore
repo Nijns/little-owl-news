@@ -48,3 +48,4 @@ test_dw_24h.py
 test_rss_12h.py
 test_science_24h.py
 test_tagesschau.py
+discovery_assessment.json

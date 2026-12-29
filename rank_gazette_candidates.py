@@ -1,8 +1,7 @@
-
 import os
 import json
-import requests
 from pathlib import Path
+from api_helpers import call_api_with_retries
 
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
 API_URL = "https://api.deepseek.com/chat/completions"
@@ -59,12 +58,17 @@ Choose the story with the greatest significance
 and human relevance, provided there is enough context
 to communicate its meaning.
 
-SENTENCE 2 — HOPEFUL / CULTURAL NEWS:
+SENTENCE 2 — CULTURE & DISCOVERY:
 
-Rank hopeful and culturally meaningful candidates.
-Prefer stories with genuine human, cultural or social value.
+Rank stories offering meaningful cultural, historical,
+scientific, archaeological, environmental or human interest.
 
-Do not force a hopeful interpretation.
+Look for distinctive discoveries, cultural achievements,
+heritage, traditions, language, art and meaningful
+developments in human or natural history.
+
+A story does not need to be explicitly hopeful or positive.
+Do not favour a story merely because it sounds cheerful.
 
 SEPARATION:
 
@@ -82,16 +86,16 @@ Return valid JSON only, using this structure:
       "reason": "Brief explanation"
     }
   ],
-  "hopeful_news_ranking": [
+  "discovery_news_ranking": [
     {
-      "story_id": "STORY_002",
+      "story_id": "DISC_001",
       "rank": 1,
       "reason": "Brief explanation"
     }
   ],
   "selected": {
     "sentence_1": "STORY_001",
-    "sentence_2": "STORY_002"
+    "sentence_2": "DISC_001"
   },
   "editorial_note": "Brief explanation of the overall choice"
 }
@@ -108,6 +112,31 @@ Do not write the final news sentences.
 """
 
 
+def compact_candidates(candidates):
+    """Exclude full article records to reduce ranking tokens."""
+
+    fields = [
+        "story_id",
+        "source_count",
+        "sources",
+        "significance",
+        "context",
+        "human_relevance",
+        "interest",
+        "communication",
+        "reason",
+        "suggested_angle"
+    ]
+
+    return [
+        {
+            field: candidate.get(field, "")
+            for field in fields
+        }
+        for candidate in candidates
+    ]
+
+
 def main():
     if not API_KEY:
         raise RuntimeError("DEEPSEEK_API_KEY is not set.")
@@ -116,14 +145,14 @@ def main():
         data = json.load(file)
 
     major = data.get("major_news_candidates", [])
-    hopeful = data.get("hopeful_news_candidates", [])
+    discovery = data.get("discovery_news_candidates", [])
 
-    if not major and not hopeful:
+    if not major and not discovery:
         raise RuntimeError("No candidates available to rank.")
 
     candidates = {
-        "major_news_candidates": major,
-        "hopeful_news_candidates": hopeful
+        "major_news_candidates": compact_candidates(major),
+        "discovery_news_candidates": compact_candidates(discovery)
     }
 
     user_prompt = (
@@ -144,20 +173,17 @@ def main():
     print("\nLITTLE OWL — EDITORIAL RANKING")
     print("=" * 55)
     print("Major candidates:", len(major))
-    print("Hopeful/cultural candidates:", len(hopeful))
+    print("Culture & Discovery candidates:", len(discovery))
     print("\nAsking DeepSeek to compare the candidates...")
 
-    response = requests.post(
+    response = call_api_with_retries(
         API_URL,
-        headers={
+        payload,
+        {
             "Authorization": "Bearer " + API_KEY,
             "Content-Type": "application/json"
-        },
-        json=payload,
-        timeout=120
+        }
     )
-
-    response.raise_for_status()
 
     result = response.json()
     ranking = json.loads(
@@ -167,7 +193,7 @@ def main():
     # Check that every candidate appears exactly once.
     for key, expected in [
         ("major_news_ranking", major),
-        ("hopeful_news_ranking", hopeful)
+        ("discovery_news_ranking", discovery)
     ]:
         expected_ids = {item["story_id"] for item in expected}
         returned_ids = [
@@ -183,11 +209,11 @@ def main():
                 "Expected every candidate exactly once."
             )
 
-    # Check that selections are eligible and belong to the right category.
+    # Check that selections belong to the correct category.
     selected = ranking.get("selected", {})
 
     major_ids = {item["story_id"] for item in major}
-    hopeful_ids = {item["story_id"] for item in hopeful}
+    discovery_ids = {item["story_id"] for item in discovery}
 
     sentence_1 = selected.get("sentence_1")
     sentence_2 = selected.get("sentence_2")
@@ -195,8 +221,10 @@ def main():
     if sentence_1 is not None and sentence_1 not in major_ids:
         raise RuntimeError("Sentence 1 selection is not a major candidate.")
 
-    if sentence_2 is not None and sentence_2 not in hopeful_ids:
-        raise RuntimeError("Sentence 2 selection is not a hopeful/cultural candidate.")
+    if sentence_2 is not None and sentence_2 not in discovery_ids:
+        raise RuntimeError(
+            "Sentence 2 selection is not a Culture & Discovery candidate."
+        )
 
     if sentence_1 is not None and sentence_1 == sentence_2:
         raise RuntimeError("The same story was selected twice.")
@@ -206,7 +234,7 @@ def main():
         "input_file": str(INPUT_FILE),
         "candidate_counts": {
             "major_news": len(major),
-            "hopeful_cultural": len(hopeful)
+            "culture_discovery": len(discovery)
         },
         "ranking": ranking,
         "usage": result.get("usage", {})
@@ -223,16 +251,17 @@ def main():
     for item in ranking["major_news_ranking"]:
         print(item["rank"], item["story_id"], "—", item["reason"])
 
-    print("\nHOPEFUL / CULTURAL RANKING")
+    print("\nCULTURE & DISCOVERY RANKING")
     print("-" * 55)
 
-    for item in ranking["hopeful_news_ranking"]:
+    for item in ranking["discovery_news_ranking"]:
         print(item["rank"], item["story_id"], "—", item["reason"])
 
     print("\nSELECTED STORIES")
     print("-" * 55)
     print("Sentence 1:", sentence_1)
     print("Sentence 2:", sentence_2)
+    print("\nToken usage:", result.get("usage", {}))
     print("\nSaved to", OUTPUT_FILE)
 
 

@@ -3,6 +3,7 @@ import os
 import json
 import requests
 from datetime import datetime
+from api_helpers import call_api_with_retries
 
 
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
@@ -54,20 +55,27 @@ Is the reporting clear and informative?
 Avoid sensationalism, isolated casualty figures and disconnected
 lists of unrelated facts.
 
-EMOTIONAL CHARACTER:
+RELATED DEVELOPMENTS:
 
-Choose one:
+Some stories include related_developments: articles from other
+publishers covering reactions, consequences, background or other
+aspects of the same wider event.
 
-DIFFICULT_CONCERNING
-HOPEFUL_POSITIVE
-CULTURALLY_MEANINGFUL
-NEUTRAL
-UNCERTAIN
+Use this information when assessing the significance and context
+of the central story.
 
-Do not force a positive or negative interpretation.
+Consider whether the related coverage shows that the event has
+wider international, political or human consequences.
 
-A difficult story can be valuable if it explains an important
-humanitarian, political or social development.
+Do not treat every related article as a report of the central event.
+Distinguish between direct reporting, aftermath, reactions,
+background and roundups.
+
+Related coverage can strengthen the assessment of a story, but
+do not claim that different articles independently confirm the
+same facts unless their content supports that conclusion.
+
+Use only the supplied headlines and descriptions.
 
 SOURCE PREFERENCES:
 
@@ -112,12 +120,6 @@ INSUFFICIENT_CONTEXT
 The supplied headlines and descriptions do not provide
 enough information to judge the story fairly.
 
-Do not select stories simply to fill a category.
-
-Do not force a hopeful story if none qualifies.
-
-Do not force a difficult story if none qualifies.
-
 OUTPUT:
 
 Return valid JSON only.
@@ -133,7 +135,6 @@ Use exactly this structure:
       "human_relevance": "Brief assessment",
       "interest": "Brief assessment",
       "communication": "Brief assessment",
-      "emotional_character": "NEUTRAL",
       "decision": "CONSIDER",
       "reason": "Explanation of the editorial decision",
       "suggested_angle": "The most meaningful aspect to communicate to readers"
@@ -228,14 +229,7 @@ def assess_batch(stories, batch_number, total_batches):
         "stream": False
     }
 
-    response = requests.post(
-        API_URL,
-        headers=headers,
-        json=payload,
-        timeout=120
-    )
-
-    response.raise_for_status()
+    response = call_api_with_retries(API_URL, payload, headers)
 
     result = response.json()
     answer = result["choices"][0]["message"]["content"]
@@ -323,9 +317,7 @@ def main():
             print(
                 item["story_id"],
                 "—",
-                item.get("decision", "UNKNOWN"),
-                "—",
-                item.get("emotional_character", "UNKNOWN")
+                item.get("decision", "UNKNOWN")
             )
 
     output = {
