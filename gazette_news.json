@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_004",
-    "text": "US strikes Cuba; Cuba vows defiance."
+    "story_id": "STORY_003",
+    "text": "US strikes Cuban shipyard; Cuba vows defiance."
   },
   "sentence_2": {
-    "story_id": "STORY_040",
-    "text": "Ukraine will add more wind and solar."
+    "story_id": "STORY_056",
+    "text": "Ukraine will add most renewables since invasion."
   },
   "usage": {
-    "prompt_tokens": 2825,
-    "completion_tokens": 1789,
-    "total_tokens": 4614,
+    "prompt_tokens": 958,
+    "completion_tokens": 1253,
+    "total_tokens": 2211,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 1758,
+      "reasoning_tokens": 1220,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 2569
+    "prompt_cache_miss_tokens": 702
   }
 }
