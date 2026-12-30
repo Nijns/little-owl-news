@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_012",
-    "text": "U.S. strike on Cuba draws criticism."
+    "story_id": "STORY_001",
+    "text": "UN Council condemns US strikes on Cuba."
   },
   "sentence_2": {
-    "story_id": "DISC_009",
-    "text": "Ukraine's 'Carol' symbolizes protest, pride."
+    "story_id": "DISC_018",
+    "text": "Ukraine's carol symbolizes protest and pride."
   },
   "usage": {
-    "prompt_tokens": 583,
-    "completion_tokens": 2601,
-    "total_tokens": 3184,
+    "prompt_tokens": 1052,
+    "completion_tokens": 1670,
+    "total_tokens": 2722,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 2567,
+      "reasoning_tokens": 1637,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 327
+    "prompt_cache_miss_tokens": 796
   }
 }
