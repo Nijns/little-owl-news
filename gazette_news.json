@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_002",
-    "text": "New Year truce appears to hold."
+    "story_id": "STORY_001",
+    "text": "Russia and Ukraine New Year truce holds."
   },
   "sentence_2": {
-    "story_id": "DISC_015",
-    "text": "Beaver teeth carved Stone Age jewellery."
+    "story_id": "DISC_011",
+    "text": "Book of Miracles reveals Renaissance views."
   },
   "usage": {
-    "prompt_tokens": 853,
-    "completion_tokens": 1860,
-    "total_tokens": 2713,
+    "prompt_tokens": 689,
+    "completion_tokens": 2151,
+    "total_tokens": 2840,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 1830,
+      "reasoning_tokens": 2115,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 597
+    "prompt_cache_miss_tokens": 433
   }
 }
