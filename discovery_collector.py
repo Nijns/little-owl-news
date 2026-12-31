@@ -15,6 +15,10 @@ import news_collector as nc
 OUTPUT_FILE = Path("discovery_articles.json")
 WINDOW_HOURS = 24
 
+FEED_WINDOW_HOURS = {
+    "BBC Science & Environment": 12,
+}
+
 
 # --------------------------------------------------
 # CULTURE & DISCOVERY SOURCES
@@ -26,9 +30,6 @@ FEEDS = {
 
     "BBC Science & Environment":
         "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
-
-    "HeritageDaily":
-        "https://www.heritagedaily.com/category/archaeology-news/feed",
 
     "Euronews Culture":
         "https://www.euronews.com/rss?level=vertical&name=culture",
@@ -55,7 +56,6 @@ def clean_description(text):
 def collect_discovery_articles():
 
     now = datetime.now(nc.TIMEZONE)
-    window_start = now - timedelta(hours=WINDOW_HOURS)
 
     articles = []
     successful_feeds = 0
@@ -65,13 +65,21 @@ def collect_discovery_articles():
 
     print("\nLITTLE OWL — CULTURE & DISCOVERY")
     print("=" * 60)
-    print(f"Edition window: {window_start:%Y-%m-%d %H:%M}")
+    print("Default edition window: 24 hours")
     print(f"To:             {now:%Y-%m-%d %H:%M}")
     print("=" * 60)
 
     for source, url in FEEDS.items():
 
+        feed_window_hours = FEED_WINDOW_HOURS.get(
+            source,
+            WINDOW_HOURS
+        )
+
+        window_start = now - timedelta(hours=feed_window_hours)
+
         print(f"\nReading {source}...")
+        print(f"Collection window: {feed_window_hours} hours")
 
         feed = nc.read_feed(source, url)
         successful_feeds += 1
@@ -127,7 +135,7 @@ def collect_discovery_articles():
     print(f"Successful feeds: {successful_feeds}")
     print(f"Articles collected: {len(articles)}")
     print(f"Duplicate headlines excluded: {duplicates}")
-    print(f"Outside 24 hours: {excluded_old}")
+    print(f"Outside feed window: {excluded_old}")
     print(f"Without publication date: {excluded_undated}")
 
     if successful_feeds != len(FEEDS):

@@ -6,6 +6,7 @@ DISCOVERY_INPUT_FILE = Path("discovery_assessment.json")
 OUTPUT_FILE = Path("gazette_selection.json")
 
 MIN_SOURCES = 3
+FALLBACK_MIN_SOURCES = 2
 
 
 def distinct_sources(story):
@@ -41,7 +42,7 @@ def distinct_sources(story):
     return sorted(sources)
 
 
-def build_candidates(data, require_multiple_sources=False):
+def build_candidates(data, require_multiple_sources=False, minimum_sources=MIN_SOURCES):
     stories = {
         story["story_id"]: story
         for story in data.get("original_stories", [])
@@ -69,7 +70,7 @@ def build_candidates(data, require_multiple_sources=False):
                 if article.get("source")
             })
 
-        if require_multiple_sources and len(sources) < MIN_SOURCES:
+        if require_multiple_sources and len(sources) < minimum_sources:
             continue
 
         candidates.append({
@@ -98,8 +99,19 @@ def main():
 
     major_candidates = build_candidates(
         news_data,
-        require_multiple_sources=True
+        require_multiple_sources=True,
+        minimum_sources=MIN_SOURCES
     )
+
+    major_news_fallback_used = False
+
+    if not major_candidates:
+        major_candidates = build_candidates(
+            news_data,
+            require_multiple_sources=True,
+            minimum_sources=FALLBACK_MIN_SOURCES
+        )
+        major_news_fallback_used = bool(major_candidates)
 
     discovery_candidates = build_candidates(
         discovery_data,
@@ -109,6 +121,8 @@ def main():
     selection = {
         "selection_rules": {
             "minimum_publishers_for_major_news": MIN_SOURCES,
+            "fallback_minimum_publishers_for_major_news": FALLBACK_MIN_SOURCES,
+            "major_news_fallback_used": major_news_fallback_used,
             "minimum_publishers_for_discovery": 1,
             "uncertain_stories_allowed_for_major_news": True
         },
