@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_001",
-    "text": "UN Council condemns US strikes on Cuba."
+    "story_id": "STORY_002",
+    "text": "New Year truce appears to hold."
   },
   "sentence_2": {
-    "story_id": "DISC_018",
-    "text": "Ukraine's carol symbolizes protest and pride."
+    "story_id": "DISC_015",
+    "text": "Beaver teeth carved Stone Age jewellery."
   },
   "usage": {
-    "prompt_tokens": 1052,
-    "completion_tokens": 1670,
-    "total_tokens": 2722,
+    "prompt_tokens": 853,
+    "completion_tokens": 1860,
+    "total_tokens": 2713,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 1637,
+      "reasoning_tokens": 1830,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 796
+    "prompt_cache_miss_tokens": 597
   }
 }
