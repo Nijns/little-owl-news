@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_001",
-    "text": "Russia and Ukraine New Year truce holds."
+    "story_id": "STORY_003",
+    "text": "US working to free Americans in Cuba"
   },
   "sentence_2": {
-    "story_id": "DISC_011",
-    "text": "Book of Miracles reveals Renaissance views."
+    "story_id": "DISC_014",
+    "text": "Book of Miracles shows 1500s worldviews"
   },
   "usage": {
-    "prompt_tokens": 689,
-    "completion_tokens": 2151,
-    "total_tokens": 2840,
+    "prompt_tokens": 753,
+    "completion_tokens": 1782,
+    "total_tokens": 2535,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 2115,
+      "reasoning_tokens": 1750,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 433
+    "prompt_cache_miss_tokens": 497
   }
 }
