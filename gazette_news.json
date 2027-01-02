@@ -1,24 +1,24 @@
 {
   "sentence_1": {
-    "story_id": "STORY_003",
-    "text": "US working to free Americans in Cuba"
+    "story_id": "STORY_001",
+    "text": "US and Israel strike Iran; Tehran responds."
   },
   "sentence_2": {
-    "story_id": "DISC_014",
-    "text": "Book of Miracles shows 1500s worldviews"
+    "story_id": "DISC_001",
+    "text": "Depression linked to two brain cell types."
   },
   "usage": {
-    "prompt_tokens": 753,
-    "completion_tokens": 1782,
-    "total_tokens": 2535,
+    "prompt_tokens": 1245,
+    "completion_tokens": 1205,
+    "total_tokens": 2450,
     "prompt_tokens_details": {
       "cached_tokens": 256
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 1750,
+      "reasoning_tokens": 1173,
       "safety_tokens": 0
     },
     "prompt_cache_hit_tokens": 256,
-    "prompt_cache_miss_tokens": 497
+    "prompt_cache_miss_tokens": 989
   }
 }
